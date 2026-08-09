@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ECAir v2.0 — Surveillance ARI</title>
+  <script>
+    if (new URLSearchParams(window.location.search).get('embed') === '1') {
+      document.documentElement.classList.add('embedded');
+    }
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <link rel="stylesheet" href="./src/styles.css?v=2.0-no-restart" />
+</head>
+<body>
+<header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="./assets/logo-eca.png" class="logo" alt="Logo ECA Vaud">
+        <div>
+          <h1>ECAir</h1>
+          <p class="subtitle">Surveillance ARI</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-red-soft" id="exportBtn" aria-label="Exporter le rapport PDF">⬇ PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <section class="card general-card">
+        <button class="general-toggle" id="generalToggle" aria-label="Ouvrir ou fermer les données générales">
+          <span class="general-icon">▣</span>
+          <h2 class="card-title">Données générales</h2>
+          <span class="pill" id="activeCount">0 active</span>
+          <span id="generalChevron">⌄</span>
+        </button>
+        <div class="general-fields" id="generalFields">
+          <label class="span2"><span class="label">Adresse</span><input autocomplete="off" id="generalAddress" placeholder="Rue, localité, point d'accès"></label>
+          <label><span class="label">Chef d'intervention</span><input autocomplete="off" id="generalChief" placeholder="Ex. Lt Martin"></label>
+          <label><span class="label">Surveillant</span><input autocomplete="off" id="generalSupervisor" placeholder="Ex. Sgt Favre"></label>
+          <label class="span2"><span class="label">Numéro SAE</span><input autocomplete="off" id="generalSae" placeholder="SAE-2026-014"></label>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="section-title">Progression alarmes</h2>
+        <div class="card"><div id="progressBoard"></div></div>
+      </section>
+    </aside>
+
+    <main>
+      <nav class="tabs" aria-label="Navigation principale">
+        <button class="tab" data-tab="surveillance">◉ Surveillance</button>
+        <button class="tab active" data-tab="teams">👥 Équipes</button>
+        <button class="tab" data-tab="alerts">🔔 Alertes <span class="tab-badge" id="alertBadgeTop">0</span></button>
+        <button class="tab" id="desktopSettingsBtn">⚙ Réglages</button>
+      </nav>
+
+      <section id="surveillancePage" class="page hidden"></section>
+      <section id="teamsPage" class="page"></section>
+      <section id="alertsPage" class="page hidden"></section>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Navigation mobile">
+    <button class="mobile-tab" data-tab="surveillance">◉<span>Surveillance</span></button>
+    <button class="mobile-tab active" data-tab="teams">👥<span>Équipes</span></button>
+    <button class="mobile-tab" data-tab="alerts">🔔<span>Alertes</span></button>
+    <button class="mobile-tab" id="settingsMobileBtn">⚙<span>Réglages</span></button>
+  </nav>
+
+  <div class="version">Version n°2.0</div>
+
+  <div class="toast" id="startToast" role="alert" aria-live="assertive">
+    <div class="toast-content">
+      <div class="toast-icon">!</div>
+      <div style="flex:1">
+        <p class="toast-title">Chronomètre bloqué</p>
+        <p class="toast-msg" id="startToastMsg">Chronomètre bloqué — mettre les noms des porteurs avant de commencer.</p>
+      </div>
+      <button class="icon-btn" id="closeToastBtn" aria-label="Fermer le message">✕</button>
+    </div>
+  </div>
+
+  <div class="overlay alarm-overlay" id="alarmOverlay">
+    <section class="alarm-modal" role="alertdialog" aria-modal="true">
+      <div class="siren">🚨</div>
+      <p class="overline">Alarme active</p>
+      <h2 id="alarmTeam">Équipe</h2>
+      <p class="message" id="alarmMessage">Alarme atteinte</p>
+      <button class="btn btn-primary" style="margin-top:18px;width:100%;min-height:54px" id="validateAlarmBtn">Valider l’alarme</button>
+    </section>
+  </div>
+
+  <div class="overlay settings-overlay" id="settingsOverlay">
+    <section class="settings-panel" role="dialog" aria-modal="true" aria-label="Paramètres">
+      <div class="settings-head">
+        <h2>Paramètres</h2>
+        <button class="btn" id="closeSettingsBtn" aria-label="Fermer les paramètres">✕</button>
+      </div>
+
+      <div class="settings-block">
+        <p style="margin:0 0 12px;font-weight:900">Paramètres par défaut</p>
+        <div class="settings-grid">
+          <label><span class="label">Langue</span><select id="settingsLanguage"><option value="fr">Français</option><option value="de">Deutsch</option><option value="en">English</option></select></label>
+          <label><span class="label">Type de bouteille</span><select id="settingsBottleType"><option value="Composite">Composite</option><option value="Alu">Alu</option></select></label>
+          <label><span class="label">Mode bouteille</span><select id="settingsBottleMode"><option value="mono">Mono</option><option value="bi">Bi</option></select></label>
+          <label><span class="label">Volume</span><select id="settingsVolume"><option value="4">4 L</option><option value="6">6 L</option><option value="6.8">6.8 L</option><option value="9">9 L</option></select></label>
+          <label><span class="label">Pression initiale</span><select id="settingsStartPressure"><option value="200">200 bar</option><option value="250">250 bar</option><option value="300">300 bar</option></select></label>
+          <label><span class="label">Alarme 1</span><input type="number" min="1" id="settingsAlarm1"></label>
+          <label><span class="label">Alarme 2</span><input type="number" min="1" id="settingsAlarm2"></label>
+          <label><span class="label">Alarme 3</span><input type="number" min="1" id="settingsAlarm3"></label>
+          <label><span class="label">Noms obligatoires</span><select id="settingsNamesRequired"><option value="no">Non</option><option value="yes">Oui</option></select></label>
+          <label class="span2"><span class="label">Flash d'alerte</span><select id="settingsFlash"><option value="no">Non</option><option value="yes">Oui</option></select></label>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;min-height:52px" id="applyDefaultsBtn">Appliquer aux équipes</button>
+    </section>
+  </div>
+
+<script type="module" src="./src/app.js?v=2.0-settings-clean"></script>
+</body>
+</html>

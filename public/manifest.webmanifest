@@ -1,0 +1,25 @@
+{
+  "name": "Aide engagement CI",
+  "short_name": "Engagement CI",
+  "description": "Outils rapides d'aide à l'engagement CI pour chef d'intervention.",
+  "start_url": "/appci/",
+  "scope": "/appci/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0f172a",
+  "background_color": "#f8fafc",
+  "icons": [
+    {
+      "src": "/appci/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/appci/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
